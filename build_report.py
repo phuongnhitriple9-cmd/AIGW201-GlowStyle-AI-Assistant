@@ -2,13 +2,18 @@
 
 import html
 import os
+import re
 
 os.makedirs("report", exist_ok=True)
 
-def read_text(path):
+def read_text(path, strip_emoji=False):
     """Read a UTF-8 file and escape HTML entities for clean selectable code blocks."""
     with open(path, "r", encoding="utf-8") as f:
-        return html.escape(f.read().strip())
+        text = f.read().strip()
+    if strip_emoji:
+        # Remove color emoji glyphs so the PDF stays strictly black and white
+        text = re.sub(r"[\U00010000-\U0010ffff\u2600-\u27bf]", "", text)
+    return html.escape(text)
 
 code_step0 = read_text("step0_generate_data.py")
 code_step1 = read_text("step1_chatbot.py")
@@ -18,8 +23,8 @@ code_step3 = read_text("step3_tools.py")
 code_step4 = read_text("step4_assistant.py")
 code_step5 = read_text("step5_demo.py")
 
-log_step1 = read_text("outputs/step1_chatbot_log.txt")
-log_step5 = read_text("outputs/step5_manager_demo_log.txt")
+log_step1 = read_text("outputs/step1_chatbot_log.txt", strip_emoji=True)
+log_step5 = read_text("outputs/step5_manager_demo_log.txt", strip_emoji=True)
 
 report_html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -36,6 +41,7 @@ report_html = f"""<!DOCTYPE html>
     font-size: 12pt;
     line-height: 1.5;
     color: #000000;
+    background: #ffffff;
     max-width: 820px;
     margin: 0 auto;
   }}
@@ -159,7 +165,8 @@ report_html = f"""<!DOCTYPE html>
   figure img {{
     max-width: 100%;
     height: auto;
-    border: 1px solid #cccccc;
+    border: 1px solid #000000;
+    filter: grayscale(100%) contrast(1.06);
   }}
   figcaption {{
     font-family: "Times New Roman", Times, serif;

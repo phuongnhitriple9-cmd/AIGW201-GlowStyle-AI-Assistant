@@ -13,6 +13,7 @@
     font-size: 12pt;
     line-height: 1.5;
     color: #000000;
+    background: #ffffff;
     max-width: 820px;
     margin: 0 auto;
   }
@@ -136,7 +137,8 @@
   figure img {
     max-width: 100%;
     height: auto;
-    border: 1px solid #cccccc;
+    border: 1px solid #000000;
+    filter: grayscale(100%) contrast(1.06);
   }
   figcaption {
     font-family: "Times New Roman", Times, serif;
@@ -1061,7 +1063,7 @@ Manager: Summarize our user behavior KPIs across channels and list our top 4 bes
 Tools Invoked: [&#x27;get_store_behavior_kpis({})&#x27;, &quot;get_top_selling_products({&#x27;top_n&#x27;: 4})&quot;]
 Assistant: Here is the summary of our user behavior KPIs across channels and our top 4 best-selling beauty products:
 
-### 📊 User Behavior &amp; Channel KPIs
+###  User Behavior &amp; Channel KPIs
 * **Overall Metrics:** Across **6,000 sessions**, we achieved **3,874 total orders** with an overall conversion rate of **64.57%**, generating **$149,606.50** in net revenue and **$71,762.80** in net profit.
 * **Engagement Averages:** Users average **6.5 minutes** per session, view **9.28 pages**, and add **1.77 items** to their cart.
 * **Channel Breakdown:**
@@ -1072,7 +1074,7 @@ Assistant: Here is the summary of our user behavior KPIs across channels and our
 
 ---
 
-### 🏆 Top 4 Best-Selling Beauty Products
+###  Top 4 Best-Selling Beauty Products
 1. **Vitamin C Glow Serum** *(Serum)*
    * **Orders:** 534 | **Net Revenue:** $23,916.00 | **Net Profit:** $11,474.40 | **Conversion Rate:** 61.03%
 2. **Relief Sun SPF50+ Sunscreen** *(Sunscreen)*
@@ -1119,7 +1121,7 @@ Manager: Analyze our discount tiers (0%, 10%, 20%, 30%) and recommend the best d
 Tools Invoked: [&#x27;analyze_discount_campaigns({})&#x27;]
 Assistant: Here is the analysis of our discount tiers (0%, 10%, 20%, 30%) across conversion rate, revenue per session, and net profit per session:
 
-### 📈 Discount Tier Performance Breakdown
+###  Discount Tier Performance Breakdown
 
 * **0% Discount (No Discount):**
   * **Conversion Rate:** 49.75%
@@ -1151,7 +1153,7 @@ Assistant: Here is the analysis of our discount tiers (0%, 10%, 20%, 30%) across
 
 ---
 
-### 💡 Recommendation for Promo Strategy
+###  Recommendation for Promo Strategy
 * **Adopt a 10% Discount as the Standard Promotional Baseline:** It yields the highest total net profit ($24,388.20) by successfully balancing a strong 63.83% conversion rate with healthy profit margins ($12.75 per session).
 * **Reserve 20% to 30% Discounts Selectively:** Use 20% promotions for loyalty member rewards or high-intent channels (like Mobile App push notifications), and restrict 30% discounts strictly to clearance items or end-of-season sales where inventory turnover takes priority over margin.
 
@@ -1171,7 +1173,7 @@ Assistant: Using our trained Keras ANN model, here is the purchase probability p
   * **Predicted Outcome:** **Purchase**
   * **Expected Net Profit:** **$4.28**
 
-### 💡 Insight
+###  Insight
 For this specific shopper profile on TikTok, offering a **20% discount** more than doubles their purchase probability (from ~20% to ~51%) and successfully tips the prediction from *No Purchase* to *Purchase*, resulting in higher expected net profit ($4.28 vs $2.63) for the session!
 
 
