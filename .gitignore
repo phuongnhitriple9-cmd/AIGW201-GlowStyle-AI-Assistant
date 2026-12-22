@@ -5,3 +5,8 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# Local launcher and compiled report artifacts (submitted separately on CMS)
+Start_GlowStyle.command
+build_report.py
+report/
