@@ -1,4 +1,4 @@
-"""GlowStyle Beauty Commerce Management Portal with Integrated AI Assistant."""
+"""GlowStyle Beauty Trend, Short-Video & Stock Portal with YesStyle-Style Pop-Out Chat."""
 
 import json
 import threading
@@ -8,6 +8,7 @@ from step3_tools import (
     analyze_discount_campaigns,
     get_store_behavior_kpis,
     get_top_selling_products,
+    get_viral_video_stock_forecast,
     recommend_product_bundles,
 )
 from step4_assistant import ask_assistant, create_assistant
@@ -17,279 +18,293 @@ CHAT_LOCK = threading.Lock()
 CHAT_SESSION = create_assistant(temperature=0.2)
 
 def get_portal_data() -> dict:
-    """Collect live store behavior, bestsellers, cross-sell bundles, and discount stats."""
+    """Collect live KPIs, bestsellers, viral short-video impact, stock plan, and promos."""
     return {
         "kpis": get_store_behavior_kpis(),
         "top_products": get_top_selling_products(8)["top_products"],
         "bundles": recommend_product_bundles()["recommended_bundles"],
         "discounts": analyze_discount_campaigns(),
+        "stock_forecast": get_viral_video_stock_forecast(14),
     }
 
 HTML_PAGE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>GlowStyle – Beauty Commerce Management Portal</title>
+<title>GlowStyle – Beauty Trend, Viral Video &amp; Inventory Portal</title>
 <style>
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  body { margin: 0; background: #fdf8f9; color: #2b2129; min-height: 100vh; display: flex; }
+  body { margin: 0; background: #f8f9fa; color: #1f2937; min-height: 100vh; }
 
-  /* YesStyle-inspired Soft Rose & Berry Sidebar */
-  .sidebar {
-    width: 235px; background: #2d1e2f; color: #fff;
-    display: flex; flex-direction: column; padding: 22px 16px; flex-shrink: 0;
+  /* YesStyle-inspired Clean Top Header & Navigation */
+  .top-promo {
+    background: #2d1e2f; color: #fce7f3; text-align: center;
+    padding: 7px 14px; font-size: 12px; letter-spacing: .2px;
   }
-  .brand { font-size: 20px; font-weight: 800; letter-spacing: .5px; color: #fbcfe8; }
-  .brand-sub { font-size: 11.5px; color: #d6bcfa; margin: 3px 0 26px 0; opacity: .85; }
-  .nav-item {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 13px; border-radius: 10px; margin-bottom: 6px;
-    color: #f3e8ff; font-size: 13.5px; cursor: pointer; border: none; background: transparent; text-align: left; width: 100%;
+  .navbar {
+    background: #fff; border-bottom: 1px solid #e5e7eb; padding: 14px 32px;
+    display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20;
   }
-  .nav-item:hover { background: rgba(255,255,255,0.09); }
-  .nav-item.active { background: #be185d; color: #fff; font-weight: 600; }
-  .sidebar-footer { margin-top: auto; font-size: 11.5px; color: #d8b4c8; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 12px; line-height: 1.5; }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 7px; background: #52c41a; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px;
+  }
+  .brand-name { font-size: 20px; font-weight: 800; color: #111827; letter-spacing: -.3px; }
+  .brand-tag { font-size: 11px; color: #6b7280; background: #f3f4f6; padding: 3px 8px; border-radius: 10px; }
+  .nav-tabs { display: flex; gap: 8px; }
+  .nav-btn {
+    border: none; background: transparent; padding: 8px 14px; border-radius: 8px;
+    font-size: 13.5px; font-weight: 600; color: #4b5563; cursor: pointer;
+  }
+  .nav-btn:hover { background: #f3f4f6; color: #111827; }
+  .nav-btn.active { background: #ecfdf5; color: #15803d; }
 
-  /* Main Workspace */
-  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-  .topbar {
-    background: #fff; border-bottom: 1px solid #f3dce4; padding: 15px 28px;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .topbar h1 { margin: 0; font-size: 18.5px; color: #2d1e2f; }
-  .topbar-sub { font-size: 12px; color: #7c6876; margin-top: 2px; }
-  .ai-toggle-btn {
-    background: linear-gradient(135deg, #be185d, #db2777); color: #fff; border: none; border-radius: 22px;
-    padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
-    display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(190,24,93,.22);
-  }
-  .ai-toggle-btn:hover { filter: brightness(1.05); }
-  .ai-dot { width: 8px; height: 8px; border-radius: 50%; background: #fde68a; }
+  .container { max-width: 1260px; margin: 0 auto; padding: 22px 28px 90px 28px; }
+  .view { display: none; }
+  .view.active { display: block; }
 
-  .content { padding: 22px 28px; overflow-y: auto; flex: 1; }
-  .section-view { display: none; }
-  .section-view.active { display: block; }
-
-  /* KPI Cards */
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+  /* KPI Strip */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
   .kpi-card {
-    background: #fff; border: 1px solid #f3dce4; border-radius: 12px; padding: 16px 18px;
-    box-shadow: 0 2px 8px rgba(45,30,47,.04);
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px 18px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.04);
   }
-  .kpi-label { font-size: 12px; color: #7c6876; font-weight: 500; margin-bottom: 6px; }
-  .kpi-value { font-size: 24px; font-weight: 700; color: #2d1e2f; }
-  .kpi-value.accent { color: #be185d; }
-  .kpi-note { font-size: 11.5px; color: #7c6876; margin-top: 4px; }
+  .kpi-lbl { font-size: 12px; color: #6b7280; font-weight: 500; }
+  .kpi-val { font-size: 24px; font-weight: 800; color: #111827; margin: 5px 0 3px 0; }
+  .kpi-val.green { color: #16a34a; }
+  .kpi-val.rose { color: #be185d; }
+  .kpi-sub { font-size: 11.5px; color: #6b7280; }
 
-  /* Cards & Charts */
-  .panel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
-  .card {
-    background: #fff; border: 1px solid #f3dce4; border-radius: 12px; padding: 18px 20px;
-    box-shadow: 0 2px 8px rgba(45,30,47,.04); margin-bottom: 18px;
+  .sec-title { font-size: 16px; font-weight: 700; color: #111827; margin: 22px 0 12px 0; display: flex; justify-content: space-between; align-items: center; }
+  .sec-hint { font-size: 12px; font-weight: 400; color: #6b7280; }
+
+  /* Product Visual Trend Grid */
+  .prod-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .prod-card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column; box-shadow: 0 2px 6px rgba(0,0,0,.04);
   }
-  .card h2 { margin: 0 0 14px 0; font-size: 15px; color: #2d1e2f; display: flex; justify-content: space-between; align-items: center; }
-  .bar-row { margin-bottom: 12px; }
-  .bar-meta { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
-  .bar-track { height: 10px; background: #fce7f3; border-radius: 6px; overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ec4899, #be185d); }
-  .bar-fill.soft { background: linear-gradient(90deg, #f59e0b, #ea580c); }
+  .prod-img {
+    height: 138px; display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .trend-badge {
+    position: absolute; top: 10px; left: 10px; background: #111827; color: #fff;
+    font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 12px;
+  }
+  .stock-badge {
+    position: absolute; top: 10px; right: 10px; font-size: 10.5px; font-weight: 700;
+    padding: 3px 8px; border-radius: 12px;
+  }
+  .st-urgent { background: #fee2e2; color: #b91c1c; }
+  .st-soon { background: #fef3c7; color: #b45309; }
+  .st-ok { background: #dcfce7; color: #166534; }
+  .prod-body { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; }
+  .prod-cat { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: .4px; }
+  .prod-name { font-size: 13.5px; font-weight: 700; color: #111827; margin: 3px 0 6px 0; }
+  .prod-stats { font-size: 12px; color: #4b5563; display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .prod-restock {
+    margin-top: auto; background: #f9fafb; border-top: 1px solid #f3f4f6;
+    padding: 9px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+  }
 
-  /* Tables */
+  /* Trending Short Videos Row */
+  .video-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .video-card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,.04);
+  }
+  .video-thumb {
+    height: 116px; padding: 12px; color: #fff; display: flex; flex-direction: column; justify-content: space-between;
+    position: relative;
+  }
+  .play-icon {
+    position: absolute; right: 12px; bottom: 10px; width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(255,255,255,.24); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+  }
+  .v-views { font-size: 11px; font-weight: 700; background: rgba(0,0,0,.35); padding: 3px 8px; border-radius: 10px; align-self: flex-start; }
+  .v-title { font-size: 13px; font-weight: 700; line-height: 1.3; padding-right: 36px; }
+  .video-meta { padding: 11px 13px; font-size: 12px; color: #374151; line-height: 1.5; }
+
+  /* Card & Tables */
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { padding: 10px 10px; border-bottom: 1px solid #f3dce4; text-align: left; }
-  th { font-size: 12px; color: #6b4c5e; background: #fdf2f8; font-weight: 600; }
-  .tag { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; background: #fce7f3; color: #9d174d; }
-  .tag.best { background: #dcfce7; color: #166534; }
-  .tbl-btn { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; border-radius: 7px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 500; }
-  .tbl-btn:hover { background: #fce7f3; }
+  th, td { padding: 10px; border-bottom: 1px solid #f3f4f6; text-align: left; }
+  th { font-size: 12px; color: #4b5563; background: #f9fafb; font-weight: 600; }
+  .mini-btn { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  .mini-btn:hover { background: #dcfce7; }
 
-  /* Floating AI Assistant Button */
-  .fab-ai {
-    position: fixed; right: 24px; bottom: 24px; z-index: 40;
-    background: linear-gradient(135deg, #be185d, #db2777); color: #fff; border: none; border-radius: 28px;
-    padding: 12px 19px; font-size: 13.5px; font-weight: 600; cursor: pointer;
-    box-shadow: 0 8px 24px rgba(190,24,93,.32); display: flex; align-items: center; gap: 8px;
+  /* YESSTYLE-STYLE FLOATING POP-OUT CHAT WIDGET (Bottom-Right) */
+  .chat-launcher {
+    position: fixed; right: 24px; bottom: 22px; z-index: 60;
+    width: 58px; height: 58px; border-radius: 50%; border: none; cursor: pointer;
+    background: #1ed700; color: #fff; font-size: 24px;
+    box-shadow: 0 8px 24px rgba(30,215,0,.38); display: flex; align-items: center; justify-content: center;
   }
-  .fab-ai:hover { transform: translateY(-1px); }
-  .fab-ai.hidden { display: none; }
+  .chat-launcher:hover { filter: brightness(0.95); transform: scale(1.04); }
+  .chat-launcher.hidden { display: none; }
 
-  /* Integrated AI Assistant Side Drawer */
-  .ai-drawer {
-    position: fixed; top: 0; right: -450px; width: 430px; height: 100vh; z-index: 50;
-    background: #fff; border-left: 1px solid #f3dce4;
-    box-shadow: -8px 0 32px rgba(45,30,47,.16);
-    display: flex; flex-direction: column; transition: right 0.25s ease, width 0.22s ease;
+  .chat-popup {
+    position: fixed; right: 24px; bottom: 22px; z-index: 70;
+    width: 375px; height: 550px; border-radius: 12px; overflow: hidden;
+    background: #f5f5f5; box-shadow: 0 14px 40px rgba(0,0,0,.22); border: 1px solid #e5e7eb;
+    display: none; flex-direction: column; transition: width 0.22s ease;
   }
-  .ai-drawer.open { right: 0; }
-  .ai-drawer.preview-expanded { width: 780px; }
+  .chat-popup.open { display: flex; }
+  .chat-popup.expanded { width: 730px; }
 
-  .ai-header {
-    background: #2d1e2f; color: #fff; padding: 14px 18px;
+  .chat-pop-header {
+    background: #1ed700; color: #fff; padding: 13px 16px;
     display: flex; justify-content: space-between; align-items: center;
   }
-  .ai-header h2 { margin: 0; font-size: 15.5px; font-weight: 600; }
-  .ai-hdr-actions { display: flex; gap: 8px; align-items: center; }
-  .ai-hdr-btn { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
-  .ai-hdr-btn:hover { background: rgba(255,255,255,0.22); }
-  .ai-close { background: none; border: none; color: #e9d5ff; font-size: 20px; cursor: pointer; padding: 0 4px; }
-  .ai-close:hover { color: #fff; }
+  .chat-pop-title { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; }
+  .chat-pop-ctrls { display: flex; align-items: center; gap: 10px; }
+  .pop-icon-btn {
+    background: none; border: none; color: #fff; font-size: 18px; cursor: pointer;
+    padding: 2px 6px; border-radius: 4px; line-height: 1; font-weight: 700;
+  }
+  .pop-icon-btn:hover { background: rgba(255,255,255,.18); }
 
-  .ai-body { flex: 1; display: flex; min-height: 0; position: relative; }
-  .ai-chat-col { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .chat-pop-body { flex: 1; display: flex; min-height: 0; position: relative; }
+  .chat-col { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; background: #f4f4f5; }
 
-  #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .msg { max-width: 88%; padding: 10px 14px; border-radius: 12px; line-height: 1.54; font-size: 13.5px; }
-  .user { align-self: flex-end; background: #be185d; color: #fff; border-bottom-right-radius: 3px; white-space: pre-wrap; }
-  .bot { align-self: flex-start; background: #fdf8f9; border: 1px solid #f3dce4; color: #2b2129; border-bottom-left-radius: 3px; }
-  .bot p { margin: 0 0 7px 0; }
-  .bot p:last-of-type { margin-bottom: 0; }
-  .bot ul, .bot ol { margin: 5px 0 7px 18px; padding: 0; }
-  .bot li { margin-bottom: 3px; }
-  .thinking { color: #8c6d7d; font-style: italic; }
+  #messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 86%; padding: 10px 13px; border-radius: 10px; font-size: 13.2px; line-height: 1.5; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .bot { align-self: flex-start; background: #fff; color: #1f2937; border-top-left-radius: 2px; }
+  .user { align-self: flex-end; background: #16a34a; color: #fff; border-top-right-radius: 2px; white-space: pre-wrap; }
+  .bot p { margin: 0 0 6px 0; } .bot p:last-of-type { margin-bottom: 0; }
+  .bot ul, .bot ol { margin: 4px 0 6px 17px; padding: 0; } .bot li { margin-bottom: 3px; }
+  .thinking { color: #6b7280; font-style: italic; }
 
-  form#chatForm { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid #f3dce4; background: #fff; }
-  form#chatForm input { flex: 1; padding: 10px 12px; border: 1px solid #e5c6d2; border-radius: 8px; font-size: 13.5px; outline: none; }
-  form#chatForm input:focus { border-color: #be185d; }
-  button.send { background: #be185d; color: #fff; border: none; border-radius: 8px; padding: 0 16px; font-size: 13.5px; cursor: pointer; font-weight: 500; }
-  button.send:disabled { opacity: 0.5; cursor: wait; }
-
-  /* Subtle Right-Corner Report Preview Pill */
+  /* Subtle Right-Corner Report Preview Pill inside Pop-out Chat */
   .preview-pill {
-    position: absolute; right: 12px; top: 10px; z-index: 10;
-    background: rgba(255,255,255,0.96); border: 1px solid #f3c4d6; border-radius: 9px;
-    padding: 6px 11px; font-size: 11.5px; color: #831843; cursor: pointer;
-    box-shadow: 0 3px 10px rgba(45,30,47,.08); display: none; align-items: center; gap: 7px;
+    position: absolute; right: 10px; top: 8px; z-index: 10;
+    background: rgba(255,255,255,.96); border: 1px solid #d1d5db; border-radius: 8px;
+    padding: 5px 10px; font-size: 11px; color: #15803d; font-weight: 600; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08); display: none; align-items: center; gap: 6px;
   }
   .preview-pill.visible { display: flex; }
-  .preview-pill:hover { background: #fdf2f8; border-color: #be185d; }
-  .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #be185d; }
+  .preview-pill:hover { background: #ecfdf5; border-color: #16a34a; }
+  .pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #16a34a; }
 
-  /* Expandable Report Preview Drawer */
+  form#chatForm { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-top: 1px solid #e5e7eb; }
+  form#chatForm input { flex: 1; border: none; outline: none; font-size: 13.5px; padding: 6px 4px; color: #111827; }
+  button.send-plane {
+    background: none; border: none; color: #1f2937; font-size: 18px; cursor: pointer; padding: 4px 6px;
+  }
+  button.send-plane:hover { color: #16a34a; }
+  button.send-plane:disabled { opacity: .35; cursor: wait; }
+
+  /* Expandable Report Preview Panel beside Pop-out Chat */
   .preview-pane {
-    width: 0; overflow: hidden; border-left: 0 solid #f3dce4; background: #fdf8f9;
+    width: 0; overflow: hidden; border-left: 0 solid #e5e7eb; background: #fafafa;
     display: flex; flex-direction: column; transition: width 0.22s ease;
   }
-  .preview-pane.open { width: 350px; border-left-width: 1px; }
-  .pv-head { padding: 11px 14px; background: #fff; border-bottom: 1px solid #f3dce4; display: flex; justify-content: space-between; align-items: center; min-width: 350px; }
-  .pv-head strong { font-size: 13px; color: #2d1e2f; }
-  .pv-tabs { display: flex; gap: 6px; padding: 8px 14px; border-bottom: 1px solid #f3dce4; min-width: 350px; }
-  .tab-btn { flex: 1; padding: 5px 8px; font-size: 11.5px; border: 1px solid #e5c6d2; background: #fff; color: #6b4c5e; border-radius: 6px; cursor: pointer; }
-  .tab-btn.active { background: #be185d; color: #fff; border-color: #be185d; }
-  .pv-scroll { flex: 1; overflow-y: auto; padding: 12px 14px; min-width: 350px; }
-  .doc-sheet { background: #fff; border: 1px solid #f3dce4; border-radius: 8px; padding: 14px 16px; font-size: 12.5px; line-height: 1.5; color: #2b2129; }
-  .doc-sheet h3 { margin: 0 0 4px 0; font-size: 13.5px; color: #2d1e2f; border-bottom: 1px solid #f3dce4; padding-bottom: 5px; }
-  .doc-meta { font-size: 10.5px; color: #7c6876; margin-bottom: 10px; }
-  .doc-role { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #9d174d; margin-top: 8px; }
-  .doc-divider { border: none; border-top: 1px dashed #e5c6d2; margin: 10px 0; }
-  .pv-foot { padding: 10px 14px; background: #fff; border-top: 1px solid #f3dce4; display: flex; gap: 6px; min-width: 350px; }
-  .act-btn { flex: 1; padding: 7px 8px; font-size: 12px; border-radius: 6px; border: 1px solid #e5c6d2; background: #fff; color: #2b2129; cursor: pointer; font-weight: 500; }
-  .act-btn:hover { background: #fdf2f8; }
-  .act-btn.primary { background: #be185d; color: #fff; border-color: #be185d; }
-  .act-btn.primary:hover { background: #9d174d; }
+  .preview-pane.open { width: 355px; border-left-width: 1px; }
+  .pv-head { padding: 10px 14px; background: #fff; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; min-width: 355px; font-size: 13px; }
+  .pv-tabs { display: flex; gap: 6px; padding: 8px 14px; border-bottom: 1px solid #e5e7eb; min-width: 355px; }
+  .tab-btn { flex: 1; padding: 5px 8px; font-size: 11.5px; border: 1px solid #d1d5db; background: #fff; color: #4b5563; border-radius: 6px; cursor: pointer; }
+  .tab-btn.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .pv-scroll { flex: 1; overflow-y: auto; padding: 12px 14px; min-width: 355px; }
+  .doc-sheet { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; font-size: 12px; line-height: 1.5; }
+  .doc-sheet h3 { margin: 0 0 4px 0; font-size: 13px; border-bottom: 1px solid #e5e7eb; padding-bottom: 5px; }
+  .doc-meta { font-size: 10.5px; color: #6b7280; margin-bottom: 8px; }
+  .doc-role { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #15803d; margin-top: 8px; }
+  .doc-divider { border: none; border-top: 1px dashed #d1d5db; margin: 9px 0; }
+  .pv-foot { padding: 10px 14px; background: #fff; border-top: 1px solid #e5e7eb; display: flex; gap: 6px; min-width: 355px; }
+  .act-btn { flex: 1; padding: 7px; font-size: 11.5px; border-radius: 6px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; font-weight: 600; color: #1f2937; }
+  .act-btn.primary { background: #16a34a; color: #fff; border-color: #16a34a; }
 </style>
 </head>
 <body>
-  <nav class="sidebar">
-    <div class="brand">GlowStyle</div>
-    <div class="brand-sub">Beauty Commerce Manager</div>
-    <button class="nav-item active" onclick="switchView('overview', this)">Store Overview</button>
-    <button class="nav-item" onclick="switchView('bestsellers', this)">Bestsellers &amp; Bundles</button>
-    <button class="nav-item" onclick="switchView('promos', this)">Discount Campaigns</button>
-    <div class="sidebar-footer">
-      Store: GlowStyle K-Beauty<br>
-      Department: E-Commerce &amp; Merchandising<br>
-      Tracked Sessions: 6,000
+  <div class="top-promo">GlowStyle Internal Operations · Live Viral Trend Tracking, Short-Video Attribution &amp; 14-Day Stock Forecast</div>
+  <header class="navbar">
+    <div class="brand-wrap">
+      <div class="brand-mark">G</div>
+      <span class="brand-name">glowstyle</span>
+      <span class="brand-tag">Merchandising &amp; Stock Manager</span>
     </div>
-  </nav>
+    <nav class="nav-tabs">
+      <button class="nav-btn active" onclick="switchView('trends', this)">Trends &amp; Stock</button>
+      <button class="nav-btn" onclick="switchView('bundles', this)">Bundles &amp; Promos</button>
+      <button class="nav-btn" onclick="toggleChat(true)">Chat Assistant</button>
+    </nav>
+  </header>
 
-  <main class="main">
-    <div class="topbar">
-      <div>
-        <h1 id="pageTitle">Store Overview &amp; User Behavior</h1>
-        <div class="topbar-sub">Monitor shopper engagement, best-selling skincare/makeup, cross-sell combos, and promo profitability</div>
+  <main class="container">
+    <!-- TAB 1: TRENDS, PRODUCT VISUALS, VIRAL VIDEOS & STOCK FORECAST -->
+    <section id="view-trends" class="view active">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="sec-title">
+        <span>Trending Products &amp; Stock Alert</span>
+        <span class="sec-hint">Visual catalog tracked against viral demand</span>
       </div>
-      <button class="ai-toggle-btn" onclick="toggleAssistant(true)">
-        <span class="ai-dot"></span> AI Assistant
-      </button>
-    </div>
+      <div class="prod-grid" id="productGrid"></div>
 
-    <div class="content">
-      <!-- OVERVIEW -->
-      <section id="view-overview" class="section-view active">
-        <div class="kpi-grid" id="kpiGrid"></div>
-        <div class="panel-grid">
-          <div class="card">
-            <h2>Conversion Rate by Traffic Channel</h2>
-            <div id="channelBars"></div>
-          </div>
-          <div class="card">
-            <h2>Top 5 Best-Selling Products (Net Revenue)</h2>
-            <div id="topProductBars"></div>
-          </div>
-        </div>
-        <div class="card">
-          <h2>Top Recommended Product Bundles (Push Together)</h2>
-          <table id="bundleTableOverview"></table>
-        </div>
-      </section>
+      <div class="sec-title">
+        <span>Trending Short Videos Driving Purchases (TikTok &amp; Reels)</span>
+        <span class="sec-hint">Orders attributed to viral short-form video campaigns</span>
+      </div>
+      <div class="video-grid" id="videoGrid"></div>
 
-      <!-- BESTSELLERS & BUNDLES -->
-      <section id="view-bestsellers" class="section-view">
-        <div class="card">
-          <h2>Best-Selling Beauty Catalog</h2>
-          <table id="bestsellerTable"></table>
+      <div class="card">
+        <div class="sec-title" style="margin-top:0;">
+          <span>14-Day Inventory Restock Forecast Report</span>
+          <button class="mini-btn" onclick="askStockReport()">Generate AI Restock Brief</button>
         </div>
-        <div class="card">
-          <h2>Cross-Sell Product Pairings (Frequently Bought Together)</h2>
-          <table id="bundleTableFull"></table>
-        </div>
-      </section>
+        <table id="stockTable"></table>
+      </div>
+    </section>
 
-      <!-- DISCOUNT CAMPAIGNS -->
-      <section id="view-promos" class="section-view">
-        <div class="card">
-          <h2>Discount Tier Performance (Conversion vs. Net Profit)</h2>
-          <table id="discountTable"></table>
-        </div>
-      </section>
-    </div>
+    <!-- TAB 2: BUNDLES & DISCOUNT CAMPAIGNS -->
+    <section id="view-bundles" class="view">
+      <div class="card">
+        <div class="sec-title" style="margin-top:0;"><span>Top Cross-Sell Product Bundles (Push Together)</span></div>
+        <table id="bundleTable"></table>
+      </div>
+      <div class="card">
+        <div class="sec-title" style="margin-top:0;"><span>Discount Tier Profitability (0% / 10% / 20% / 30%)</span></div>
+        <table id="discountTable"></table>
+      </div>
+    </section>
   </main>
 
-  <button id="fabAi" class="fab-ai" onclick="toggleAssistant(true)">
-    <span class="ai-dot"></span> AI Assistant
-  </button>
+  <!-- Floating YesStyle-Style Green Chat Launcher -->
+  <button id="chatLauncher" class="chat-launcher" onclick="toggleChat(true)" title="Open GlowStyle Assistant">💬</button>
 
-  <!-- Integrated AI Assistant Side Drawer -->
-  <aside id="aiDrawer" class="ai-drawer">
-    <div class="ai-header">
-      <h2>GlowStyle Assistant</h2>
-      <div class="ai-hdr-actions">
-        <button class="ai-hdr-btn" onclick="resetChat()">New Chat</button>
-        <button class="ai-close" onclick="toggleAssistant(false)" title="Close">&times;</button>
+  <!-- Floating Pop-Out Chat Support Window (YesStyle Style) -->
+  <section id="chatPopup" class="chat-popup">
+    <div class="chat-pop-header">
+      <div class="chat-pop-title">💬 <span>GlowStyle Assistant</span></div>
+      <div class="chat-pop-ctrls">
+        <button class="pop-icon-btn" onclick="resetChat()" title="New chat" style="font-size:13px;">↻</button>
+        <button class="pop-icon-btn" onclick="toggleChat(false)" title="Minimize">&minus;</button>
+        <button class="pop-icon-btn" onclick="toggleChat(false)" title="Close">&times;</button>
       </div>
     </div>
 
-    <div class="ai-body">
-      <div class="ai-chat-col">
+    <div class="chat-pop-body">
+      <div class="chat-col">
         <button id="previewPill" class="preview-pill" onclick="togglePreview(true)">
-          <span class="pill-dot"></span>
-          <span><strong>Report Preview</strong></span>
+          <span class="pill-dot"></span><span>Report Preview</span>
         </button>
 
         <div id="messages">
-          <div class="msg bot"><p>Hi there! Welcome back to GlowStyle. How can I help with your store insights, product bundles, or promo planning today?</p></div>
+          <div class="msg bot"><p>Hi there! Welcome back to GlowStyle. Go ahead and ask me anything about trending products, viral video sales, stock restock plans, or promo campaigns.</p></div>
         </div>
 
         <form id="chatForm">
-          <input id="input" type="text" placeholder="Ask about bestsellers, bundles, or promo strategy..." autocomplete="off" required />
-          <button class="send" id="sendBtn" type="submit">Send</button>
+          <input id="input" type="text" placeholder="Type your message" autocomplete="off" required />
+          <button id="sendBtn" class="send-plane" type="submit" title="Send">&#10148;</button>
         </form>
       </div>
 
       <div id="previewPane" class="preview-pane">
         <div class="pv-head">
           <strong>File Preview</strong>
-          <button class="ai-close" style="color:#7c6876;" onclick="togglePreview(false)">&times;</button>
+          <button class="pop-icon-btn" style="color:#6b7280;" onclick="togglePreview(false)">&times;</button>
         </div>
         <div class="pv-tabs">
           <button id="tabLatest" class="tab-btn active" onclick="setPreviewMode('latest')">Latest Reply</button>
@@ -303,94 +318,120 @@ HTML_PAGE = r"""<!DOCTYPE html>
         </div>
       </div>
     </div>
-  </aside>
+  </section>
 
 <script>
   const DATA = __PORTAL_JSON__;
 
+  const PRODUCT_STYLES = {
+    "Relief Sun SPF50+ Sunscreen": { bg: "#fef9c3", accent: "#eab308", shape: "tube" },
+    "Vitamin C Glow Serum":        { bg: "#ffedd5", accent: "#f97316", shape: "dropper" },
+    "Snail Mucin Power Essence":   { bg: "#f3e8ff", accent: "#9333ea", shape: "pump" },
+    "Heartleaf Cleansing Oil":     { bg: "#dcfce7", accent: "#16a34a", shape: "pump" },
+    "Dewy Glow Cushion":           { bg: "#fce7f3", accent: "#db2777", shape: "compact" },
+    "Velvet Blur Lip Tint":        { bg: "#ffe4e6", accent: "#e11d48", shape: "lip" },
+    "Centella Soothing Toner":     { bg: "#ecfdf5", accent: "#059669", shape: "bottle" },
+    "Barrier Ceramide Cream":      { bg: "#e0f2fe", accent: "#0284c7", shape: "jar" },
+  };
+
+  function productSvg(name) {
+    const s = PRODUCT_STYLES[name] || { bg: "#f3f4f6", accent: "#6b7280", shape: "bottle" };
+    if (s.shape === "dropper") {
+      return `<svg width="64" height="92" viewBox="0 0 64 92"><rect x="26" y="4" width="12" height="16" rx="5" fill="#1f2937"/><rect x="22" y="18" width="20" height="8" rx="2" fill="#d1d5db"/><rect x="14" y="26" width="36" height="60" rx="8" fill="${s.accent}"/><rect x="19" y="40" width="26" height="28" rx="3" fill="rgba(255,255,255,.88)"/></svg>`;
+    }
+    if (s.shape === "compact") {
+      return `<svg width="78" height="78" viewBox="0 0 78 78"><circle cx="39" cy="39" r="33" fill="${s.accent}"/><circle cx="39" cy="39" r="24" fill="rgba(255,255,255,.85)"/><circle cx="39" cy="39" r="14" fill="${s.bg}"/></svg>`;
+    }
+    if (s.shape === "lip") {
+      return `<svg width="56" height="92" viewBox="0 0 56 92"><rect x="20" y="6" width="16" height="28" rx="4" fill="#111827"/><rect x="18" y="34" width="20" height="52" rx="6" fill="${s.accent}"/><rect x="22" y="48" width="12" height="22" rx="2" fill="rgba(255,255,255,.85)"/></svg>`;
+    }
+    if (s.shape === "tube") {
+      return `<svg width="66" height="92" viewBox="0 0 66 92"><path d="M14 10 L52 10 L46 72 L20 72 Z" fill="${s.accent}"/><rect x="24" y="72" width="18" height="14" rx="3" fill="#fff" stroke="#d1d5db"/><rect x="22" y="26" width="22" height="24" rx="3" fill="rgba(255,255,255,.88)"/></svg>`;
+    }
+    return `<svg width="64" height="92" viewBox="0 0 64 92"><rect x="24" y="8" width="16" height="12" rx="3" fill="#374151"/><rect x="15" y="20" width="34" height="66" rx="9" fill="${s.accent}"/><rect x="20" y="36" width="24" height="28" rx="3" fill="rgba(255,255,255,.88)"/></svg>`;
+  }
+
   function renderPortal() {
     const k = DATA.kpis;
+    const sf = DATA.stock_forecast;
+    const urgentCount = sf.stock_plan.filter(r => r.stock_status === "Urgent Restock").length;
     document.getElementById("kpiGrid").innerHTML = `
-      <div class="kpi-card"><div class="kpi-label">Total Net Revenue</div><div class="kpi-value accent">$${k.total_net_revenue_usd.toLocaleString()}</div><div class="kpi-note">Net profit: $${k.total_net_profit_usd.toLocaleString()}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Conversion Rate</div><div class="kpi-value">${k.conversion_rate_pct}%</div><div class="kpi-note">${k.total_orders.toLocaleString()} / ${k.total_sessions.toLocaleString()} sessions</div></div>
-      <div class="kpi-card"><div class="kpi-label">Avg. Session Engagement</div><div class="kpi-value">${k.avg_session_minutes} min</div><div class="kpi-note">${k.avg_pages_viewed} pages · ${k.avg_cart_items} cart items</div></div>
-      <div class="kpi-card"><div class="kpi-label">Optimal Discount Tier</div><div class="kpi-value accent">${DATA.discounts.optimal_profit_discount_pct}% OFF</div><div class="kpi-note">Best profit: $${DATA.discounts.optimal_profit_per_session_usd.toFixed(2)} / session</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Total Net Revenue</div><div class="kpi-val green">$${k.total_net_revenue_usd.toLocaleString()}</div><div class="kpi-sub">Net profit: $${k.total_net_profit_usd.toLocaleString()}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Store Conversion Rate</div><div class="kpi-val">${k.conversion_rate_pct}%</div><div class="kpi-sub">${k.total_orders.toLocaleString()} orders / ${k.total_sessions.toLocaleString()} sessions</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">14-Day Units to Restock</div><div class="kpi-val rose">${sf.total_units_to_restock.toLocaleString()} units</div><div class="kpi-sub">${urgentCount} SKUs marked Urgent Restock</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Best Profit Promo Tier</div><div class="kpi-val">10% OFF</div><div class="kpi-sub">Top total profit: $24,388 (63.8% conv)</div></div>
     `;
 
-    document.getElementById("channelBars").innerHTML = k.channel_performance.map(c => `
-      <div class="bar-row">
-        <div class="bar-meta"><strong>${c.Channel}</strong><span>${c.conversion_rate_pct}% conv · $${c.net_revenue_usd.toLocaleString()}</span></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${c.conversion_rate_pct}%"></div></div>
+    document.getElementById("productGrid").innerHTML = sf.stock_plan.slice(0, 8).map(item => {
+      const st = PRODUCT_STYLES[item.product] || { bg: "#f3f4f6" };
+      const stCls = item.stock_status === "Urgent Restock" ? "st-urgent" : (item.stock_status === "Restock Soon" ? "st-soon" : "st-ok");
+      return `
+        <div class="prod-card">
+          <div class="prod-img" style="background:${st.bg};">
+            <span class="trend-badge">🔥 +${item.trend_lift_pct}% Video Lift</span>
+            <span class="stock-badge ${stCls}">${item.stock_status}</span>
+            ${productSvg(item.product)}
+          </div>
+          <div class="prod-body">
+            <div class="prod-cat">${item.category} · $${item.unit_price_usd.toFixed(2)}</div>
+            <div class="prod-name">${item.product}</div>
+            <div class="prod-stats"><span>Stock: <strong>${item.current_stock}</strong></span><span>14d Need: <strong>${item.forecast_demand_units}</strong></span></div>
+          </div>
+          <div class="prod-restock">
+            <span>Restock: <strong style="color:#be185d;">+${item.recommended_restock_units}</strong></span>
+            <button class="mini-btn" onclick="askProductStock('${item.product}')">Ask AI</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const vColors = [
+      "linear-gradient(135deg,#be185d,#7e22ce)",
+      "linear-gradient(135deg,#ea580c,#db2777)",
+      "linear-gradient(135deg,#0f766e,#2563eb)",
+      "linear-gradient(135deg,#4f46e5,#9333ea)",
+    ];
+    document.getElementById("videoGrid").innerHTML = sf.stock_plan.slice(0, 4).map((item, i) => `
+      <div class="video-card">
+        <div class="video-thumb" style="background:${vColors[i % 4]};">
+          <span class="v-views">▶ ${(item.video_views_k / 1000).toFixed(2)}M views</span>
+          <div class="v-title">${item.viral_video}</div>
+          <div class="play-icon">▶</div>
+        </div>
+        <div class="video-meta">
+          <div><strong>Product:</strong> ${item.product}</div>
+          <div><strong>Video-Driven Orders:</strong> ${item.video_driven_orders} orders (+${item.trend_lift_pct}% lift)</div>
+          <div><strong>Prep Stock:</strong> <strong style="color:#be185d;">+${item.recommended_restock_units} units</strong></div>
+        </div>
       </div>
     `).join("");
 
-    const maxRev = Math.max(...DATA.top_products.slice(0, 5).map(p => p.net_revenue_usd));
-    document.getElementById("topProductBars").innerHTML = DATA.top_products.slice(0, 5).map(p => `
-      <div class="bar-row">
-        <div class="bar-meta"><strong>${p.ProductName}</strong><span>$${p.net_revenue_usd.toLocaleString()} (${p.orders} orders)</span></div>
-        <div class="bar-track"><div class="bar-fill soft" style="width:${(p.net_revenue_usd / maxRev * 100).toFixed(1)}%"></div></div>
-      </div>
-    `).join("");
+    document.getElementById("stockTable").innerHTML =
+      "<thead><tr><th>Product</th><th>Viral Short Video</th><th>Video Orders</th><th>Current Stock</th><th>14d Forecast</th><th>Prepare Restock</th><th>Status</th></tr></thead><tbody>" +
+      sf.stock_plan.map(r => {
+        const cls = r.stock_status === "Urgent Restock" ? "st-urgent" : (r.stock_status === "Restock Soon" ? "st-soon" : "st-ok");
+        return `<tr><td><strong>${r.product}</strong></td><td>${r.viral_video} (${(r.video_views_k/1000).toFixed(2)}M)</td><td>${r.video_driven_orders}</td><td>${r.current_stock}</td><td>${r.forecast_demand_units}</td><td><strong style="color:#be185d;">+${r.recommended_restock_units}</strong></td><td><span class="stock-badge ${cls}" style="position:static;">${r.stock_status}</span></td></tr>`;
+      }).join("") + "</tbody>";
 
-    document.getElementById("bestsellerTable").innerHTML =
-      "<thead><tr><th>Product</th><th>Category</th><th>Unit Price</th><th>Orders</th><th>Conversion</th><th>Net Revenue</th><th>Action</th></tr></thead><tbody>" +
-      DATA.top_products.map(p => `
-        <tr>
-          <td><strong>${p.ProductName}</strong></td>
-          <td><span class="tag">${p.Category}</span></td>
-          <td>$${p.UnitPriceUSD.toFixed(2)}</td>
-          <td>${p.orders}</td>
-          <td>${p.conversion_rate_pct}%</td>
-          <td><strong>$${p.net_revenue_usd.toLocaleString()}</strong></td>
-          <td><button class="tbl-btn" onclick="askPromoAdvice('${p.ProductName}')">Plan Promo</button></td>
-        </tr>
-      `).join("") + "</tbody>";
+    document.getElementById("bundleTable").innerHTML =
+      "<thead><tr><th>Primary Product</th><th>Push Together With</th><th>Co-Purchases</th><th>Avg Bundle Revenue</th></tr></thead><tbody>" +
+      DATA.bundles.map(b => `<tr><td><strong>${b.ProductName}</strong></td><td>${b.PairedProduct}</td><td><strong>${b.co_purchase_orders}</strong></td><td>$${b.avg_order_revenue_usd.toFixed(2)}</td></tr>`).join("") + "</tbody>";
 
-    const bundleRows =
-      "<thead><tr><th>Primary Product</th><th>Push Together With</th><th>Co-Purchases</th><th>Avg Bundle Revenue</th><th>Action</th></tr></thead><tbody>" +
-      DATA.bundles.map(b => `
-        <tr>
-          <td><strong>${b.ProductName}</strong></td>
-          <td>${b.PairedProduct}</td>
-          <td><strong>${b.co_purchase_orders}</strong></td>
-          <td>$${b.avg_order_revenue_usd.toFixed(2)}</td>
-          <td><button class="tbl-btn" onclick="askBundlePitch('${b.ProductName}', '${b.PairedProduct}')">Campaign Idea</button></td>
-        </tr>
-      `).join("") + "</tbody>";
-    document.getElementById("bundleTableOverview").innerHTML = bundleRows;
-    document.getElementById("bundleTableFull").innerHTML = bundleRows;
-
-    const optDisc = DATA.discounts.optimal_profit_discount_pct;
     document.getElementById("discountTable").innerHTML =
-      "<thead><tr><th>Discount Tier</th><th>Sessions</th><th>Conversion Rate</th><th>Revenue / Session</th><th>Net Profit / Session</th><th>Recommendation</th></tr></thead><tbody>" +
-      DATA.discounts.discount_tiers.map(t => `
-        <tr>
-          <td><strong>${t.DiscountPct}% OFF</strong></td>
-          <td>${t.sessions.toLocaleString()}</td>
-          <td>${t.conversion_rate_pct}%</td>
-          <td>$${t.revenue_per_session_usd.toFixed(2)}</td>
-          <td><strong>$${t.profit_per_session_usd.toFixed(2)}</strong></td>
-          <td>${t.DiscountPct === optDisc ? '<span class="tag best">Optimal Profit</span>' : '<span class="tag">Benchmark</span>'}</td>
-        </tr>
-      `).join("") + "</tbody>";
+      "<thead><tr><th>Discount Tier</th><th>Sessions</th><th>Conversion</th><th>Revenue / Session</th><th>Net Profit / Session</th><th>Total Profit</th></tr></thead><tbody>" +
+      DATA.discounts.discount_tiers.map(t => `<tr><td><strong>${t.DiscountPct}% OFF</strong></td><td>${t.sessions.toLocaleString()}</td><td>${t.conversion_rate_pct}%</td><td>$${t.revenue_per_session_usd.toFixed(2)}</td><td><strong>$${t.profit_per_session_usd.toFixed(2)}</strong></td><td>$${t.total_profit_usd.toLocaleString()}</td></tr>`).join("") + "</tbody>";
   }
 
-  function switchView(viewId, btn) {
-    document.querySelectorAll(".section-view").forEach(el => el.classList.remove("active"));
-    document.getElementById("view-" + viewId).classList.add("active");
-    document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+  function switchView(id, btn) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + id).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    const titles = {
-      overview: "Store Overview & User Behavior",
-      bestsellers: "Best-Selling Catalog & Cross-Sell Bundles",
-      promos: "Discount Campaign Profitability",
-    };
-    document.getElementById("pageTitle").textContent = titles[viewId];
   }
 
-  /* Integrated AI Assistant Logic */
-  const aiDrawer = document.getElementById("aiDrawer");
-  const fabAi = document.getElementById("fabAi");
+  /* Pop-Out Chat & Expandable Report Preview */
+  const chatPopup = document.getElementById("chatPopup");
+  const chatLauncher = document.getElementById("chatLauncher");
   const messages = document.getElementById("messages");
   const form = document.getElementById("chatForm");
   const input = document.getElementById("input");
@@ -406,59 +447,53 @@ HTML_PAGE = r"""<!DOCTYPE html>
   let previewMode = "latest";
   let latestRawReply = "";
 
-  function toggleAssistant(open) {
-    aiDrawer.classList.toggle("open", open);
-    fabAi.classList.toggle("hidden", open);
-    if (open) setTimeout(() => input.focus(), 200);
+  function toggleChat(open) {
+    chatPopup.classList.toggle("open", open);
+    chatLauncher.classList.toggle("hidden", open);
+    if (open) setTimeout(() => input.focus(), 120);
   }
 
-  function askPromoAdvice(product) {
-    toggleAssistant(true);
-    submitText(`Compare expected conversion and net profit for ${product} at 0%, 10%, and 20% discount for an average Mobile App shopper, and recommend which promo to run.`);
+  function askStockReport() {
+    toggleChat(true);
+    submitText("Summarize our 14-day stock restock report based on trending short videos and tell me which top 3 products need urgent inventory preparation.");
   }
 
-  function askBundlePitch(p1, p2) {
-    toggleAssistant(true);
-    submitText(`We want to push ${p1} together with ${p2}. Check our bundle & discount data and recommend a concise promo offer.`);
+  function askProductStock(prod) {
+    toggleChat(true);
+    submitText(`Check viral video demand and stock forecast for ${prod}, and recommend how many units to restock plus the best bundle pair.`);
   }
 
-  function escapeHtml(str) { return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-  function stripMarkdown(text) {
-    return text.replace(/\*\*(.*?)\*\*/g, "$1").replace(/\*(.*?)\*/g, "$1").replace(/^\s*[\*\-]\s+/gm, "- ").replace(/^#+\s*/gm, "").trim();
-  }
+  function escapeHtml(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function stripMarkdown(t) { return t.replace(/\*\*(.*?)\*\*/g,"$1").replace(/\*(.*?)\*/g,"$1").replace(/^\s*[\*\-]\s+/gm,"- ").replace(/^#+\s*/gm,"").trim(); }
   function renderCleanHtml(text) {
-    const lines = text.split(/\r?\n/);
-    let html = "", inUl = false, inOl = false;
-    const closeLists = () => { if (inUl) { html += "</ul>"; inUl = false; } if (inOl) { html += "</ol>"; inOl = false; } };
-    const fmt = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>");
+    const lines = text.split(/\r?\n/); let html = "", inUl = false, inOl = false;
+    const close = () => { if (inUl) { html += "</ul>"; inUl = false; } if (inOl) { html += "</ol>"; inOl = false; } };
+    const fmt = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>");
     for (const raw of lines) {
-      const line = raw.trim();
-      if (!line) { closeLists(); continue; }
-      const ul = line.match(/^[\*\-•]\s+(.*)$/);
-      const ol = line.match(/^\d+\.\s+(.*)$/);
-      if (ul) { if (inOl) { html += "</ol>"; inOl = false; } if (!inUl) { html += "<ul>"; inUl = true; } html += "<li>" + fmt(ul[1]) + "</li>"; }
-      else if (ol) { if (inUl) { html += "</ul>"; inUl = false; } if (!inOl) { html += "<ol>"; inOl = true; } html += "<li>" + fmt(ol[1]) + "</li>"; }
-      else { closeLists(); html += "<p>" + fmt(line.replace(/^#+\s*/, "")) + "</p>"; }
+      const line = raw.trim(); if (!line) { close(); continue; }
+      const ul = line.match(/^[\*\-•]\s+(.*)$/); const ol = line.match(/^\d+\.\s+(.*)$/);
+      if (ul) { if (inOl) { html += "</ol>"; inOl = false; } if (!inUl) { html += "<ul>"; inUl = true; } html += "<li>"+fmt(ul[1])+"</li>"; }
+      else if (ol) { if (inUl) { html += "</ul>"; inUl = false; } if (!inOl) { html += "<ol>"; inOl = true; } html += "<li>"+fmt(ol[1])+"</li>"; }
+      else { close(); html += "<p>"+fmt(line.replace(/^#+\s*/,""))+"</p>"; }
     }
-    closeLists();
-    return html || "<p></p>";
+    close(); return html || "<p></p>";
   }
 
   function getPreviewContent() {
     const dateStr = new Date().toLocaleString();
     if (previewMode === "latest") {
       return {
-        filenameBase: "glowstyle_merchandising_report",
-        html: `<h3>GlowStyle Merchandising Brief</h3><div class="doc-meta">Generated: ${escapeHtml(dateStr)}</div>${renderCleanHtml(latestRawReply)}`,
-        plain: `GlowStyle Merchandising Brief\nGenerated: ${dateStr}\n\n${stripMarkdown(latestRawReply)}\n`,
+        filenameBase: "glowstyle_stock_trend_report",
+        html: `<h3>GlowStyle Trend &amp; Stock Brief</h3><div class="doc-meta">Generated: ${escapeHtml(dateStr)}</div>${renderCleanHtml(latestRawReply)}`,
+        plain: `GlowStyle Trend & Stock Brief\nGenerated: ${dateStr}\n\n${stripMarkdown(latestRawReply)}\n`,
       };
     }
-    const htmlBlocks = transcript.map((m) => `<div class="doc-role">${escapeHtml(m.role)}</div>${m.role === "Manager" ? `<p>${escapeHtml(m.raw)}</p>` : renderCleanHtml(m.raw)}`).join('<hr class="doc-divider">');
-    const plainBlocks = transcript.map((m) => `${m.role}:\n${stripMarkdown(m.raw)}`).join("\n\n---\n\n");
+    const htmlBlocks = transcript.map(m => `<div class="doc-role">${escapeHtml(m.role)}</div>${m.role==="Manager"?`<p>${escapeHtml(m.raw)}</p>`:renderCleanHtml(m.raw)}`).join('<hr class="doc-divider">');
+    const plainBlocks = transcript.map(m => `${m.role}:\n${stripMarkdown(m.raw)}`).join("\n\n---\n\n");
     return {
-      filenameBase: "glowstyle_conversation_summary",
-      html: `<h3>GlowStyle Manager Conversation Summary</h3><div class="doc-meta">Generated: ${escapeHtml(dateStr)}</div>${htmlBlocks}`,
-      plain: `GlowStyle Manager Conversation Summary\nGenerated: ${dateStr}\n\n${plainBlocks}\n`,
+      filenameBase: "glowstyle_full_report",
+      html: `<h3>GlowStyle Conversation Summary</h3><div class="doc-meta">Generated: ${escapeHtml(dateStr)}</div>${htmlBlocks}`,
+      plain: `GlowStyle Conversation Summary\nGenerated: ${dateStr}\n\n${plainBlocks}\n`,
     };
   }
 
@@ -469,91 +504,59 @@ HTML_PAGE = r"""<!DOCTYPE html>
   }
 
   function togglePreview(open) {
-    if (open) { updatePreview(); previewPane.classList.add("open"); aiDrawer.classList.add("preview-expanded"); previewPill.classList.remove("visible"); }
-    else { previewPane.classList.remove("open"); aiDrawer.classList.remove("preview-expanded"); if (latestRawReply) previewPill.classList.add("visible"); }
+    if (open) { updatePreview(); previewPane.classList.add("open"); chatPopup.classList.add("expanded"); previewPill.classList.remove("visible"); }
+    else { previewPane.classList.remove("open"); chatPopup.classList.remove("expanded"); if (latestRawReply) previewPill.classList.add("visible"); }
   }
 
   function setPreviewMode(mode) {
-    previewMode = mode;
-    tabLatest.classList.toggle("active", mode === "latest");
-    tabFull.classList.toggle("active", mode === "full");
-    updatePreview();
+    previewMode = mode; tabLatest.classList.toggle("active", mode === "latest"); tabFull.classList.toggle("active", mode === "full"); updatePreview();
   }
 
-  function triggerDownload(filename, content, mimeType) {
-    const blob = new Blob([content], {type: mimeType});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(url);
+  function triggerDownload(name, content, mime) {
+    const blob = new Blob([content], {type: mime}); const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   }
-
   function downloadDoc() {
     const c = getPreviewContent();
-    const docHtml = `<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;line-height:1.55;color:#111;}h3{color:#2d1e2f;border-bottom:1px solid #ccc;padding-bottom:6px;}.doc-meta{font-size:11px;color:#666;margin-bottom:12px;}</style></head><body>${c.html}</body></html>`;
-    triggerDownload(c.filenameBase + ".doc", docHtml, "application/msword;charset=utf-8");
+    triggerDownload(c.filenameBase+".doc", `<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;line-height:1.5;}</style></head><body>${c.html}</body></html>`, "application/msword;charset=utf-8");
   }
+  function downloadTxt() { const c = getPreviewContent(); triggerDownload(c.filenameBase+".txt", c.plain, "text/plain;charset=utf-8"); }
+  async function copyReport() { await navigator.clipboard.writeText(getPreviewContent().plain); copyBtn.textContent = "Copied!"; setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400); }
 
-  function downloadTxt() {
-    const c = getPreviewContent();
-    triggerDownload(c.filenameBase + ".txt", c.plain, "text/plain;charset=utf-8");
-  }
-
-  async function copyReport() {
-    await navigator.clipboard.writeText(getPreviewContent().plain);
-    copyBtn.textContent = "Copied!";
-    setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
-  }
-
-  function addUserMessage(text) {
+  function addUser(text) {
     transcript.push({role: "Manager", raw: text});
-    const div = document.createElement("div");
-    div.className = "msg user"; div.textContent = text;
-    messages.appendChild(div); messages.scrollTop = messages.scrollHeight;
+    const d = document.createElement("div"); d.className = "msg user"; d.textContent = text;
+    messages.appendChild(d); messages.scrollTop = messages.scrollHeight;
   }
-
-  function addBotMessage(text, isThinking = false) {
-    const div = document.createElement("div");
-    div.className = "msg bot" + (isThinking ? " thinking" : "");
-    if (isThinking) { div.textContent = text; }
-    else {
-      latestRawReply = text;
-      transcript.push({role: "Assistant", raw: text});
-      div.innerHTML = renderCleanHtml(text);
-      updatePreview();
-    }
-    messages.appendChild(div); messages.scrollTop = messages.scrollHeight;
-    return div;
+  function addBot(text, isThinking = false) {
+    const d = document.createElement("div"); d.className = "msg bot" + (isThinking ? " thinking" : "");
+    if (isThinking) { d.textContent = text; }
+    else { latestRawReply = text; transcript.push({role: "Assistant", raw: text}); d.innerHTML = renderCleanHtml(text); updatePreview(); }
+    messages.appendChild(d); messages.scrollTop = messages.scrollHeight; return d;
   }
 
   async function submitText(text) {
     if (sendBtn.disabled) return;
-    addUserMessage(text);
-    input.value = ""; sendBtn.disabled = true;
-    let secs = 0;
-    const waitBubble = addBotMessage("Analyzing store data... (0s)", true);
-    const timer = setInterval(() => { secs += 1; waitBubble.textContent = `Analyzing store data... (${secs}s)`; }, 1000);
+    addUser(text); input.value = ""; sendBtn.disabled = true;
+    let s = 0; const wait = addBot("Analyzing trends & stock... (0s)", true);
+    const timer = setInterval(() => { s += 1; wait.textContent = `Analyzing trends & stock... (${s}s)`; }, 1000);
     try {
       const res = await fetch("/chat", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({message: text}) });
-      const data = await res.json();
-      clearInterval(timer); waitBubble.remove();
-      addBotMessage(data.reply || ("Error: " + data.error));
-    } catch (err) {
-      clearInterval(timer); waitBubble.remove();
-      addBotMessage("Connection error: " + err);
-    } finally { sendBtn.disabled = false; input.focus(); }
+      const data = await res.json(); clearInterval(timer); wait.remove();
+      addBot(data.reply || ("Error: " + data.error));
+    } catch (e) { clearInterval(timer); wait.remove(); addBot("Connection error: " + e); }
+    finally { sendBtn.disabled = false; input.focus(); }
   }
 
   async function resetChat() {
     await fetch("/reset", {method: "POST"});
-    transcript.length = 0; latestRawReply = "";
-    togglePreview(false); previewPill.classList.remove("visible");
-    messages.innerHTML = '<div class="msg bot"><p>Hi again! Fresh session started — what store insights or promo ideas should we explore?</p></div>';
+    transcript.length = 0; latestRawReply = ""; togglePreview(false); previewPill.classList.remove("visible");
+    messages.innerHTML = '<div class="msg bot"><p>Hi again! Fresh session started — what trends or stock plans would you like to check?</p></div>';
   }
 
-  form.addEventListener("submit", (e) => { e.preventDefault(); if (input.value.trim()) submitText(input.value.trim()); });
+  form.addEventListener("submit", e => { e.preventDefault(); if (input.value.trim()) submitText(input.value.trim()); });
   renderPortal();
+  if (new URLSearchParams(window.location.search).get("chat") === "open") toggleChat(true);
 </script>
 </body>
 </html>"""
@@ -561,10 +564,11 @@ HTML_PAGE = r"""<!DOCTYPE html>
 PORTAL_HTML = HTML_PAGE.replace("__PORTAL_JSON__", json.dumps(get_portal_data()))
 
 class GlowStyleHandler(BaseHTTPRequestHandler):
-    """Serve the GlowStyle Management Portal and integrated AI Assistant API."""
+    """Serve the GlowStyle Trend/Video/Stock Portal and integrated Pop-out AI Chat API."""
 
     def do_GET(self):
-        if self.path not in ("/", "/index.html"):
+        path = self.path.split("?")[0]
+        if path not in ("/", "/index.html"):
             self.send_response(204); self.end_headers(); return
         body = PORTAL_HTML.encode("utf-8")
         self.send_response(200)
@@ -607,5 +611,5 @@ class GlowStyleHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), GlowStyleHandler)
-    print(f"GlowStyle Beauty Commerce Portal running at http://{HOST}:{PORT}", flush=True)
+    print(f"GlowStyle Trend & Stock Portal running at http://{HOST}:{PORT}", flush=True)
     server.serve_forever()

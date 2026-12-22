@@ -9,6 +9,7 @@ from step3_tools import (
     analyze_discount_campaigns,
     get_store_behavior_kpis,
     get_top_selling_products,
+    get_viral_video_stock_forecast,
     predict_promo_conversion,
     recommend_product_bundles,
 )
@@ -22,9 +23,9 @@ ASSISTANT_PROMPT = (
     "cosmetics e-commerce management portal similar to YesStyle. Communicate naturally in "
     "English by default, and seamlessly reply in whatever language the manager uses. "
     "Always call the provided tools for store KPIs, user behavior, bestsellers, cross-sell "
-    "bundles, discount statistics, and ANN purchase-conversion predictions. Never fabricate "
-    "numbers; if requested information is outside the available store dataset and tools, "
-    "state clearly that you do not have access to it."
+    "bundles, discount statistics, viral short-video stock forecasts, and ANN conversion "
+    "predictions. Never fabricate numbers; if requested information is outside the "
+    "available store dataset and tools, state clearly that you do not have access to it."
 )
 
 TOOLS = [
@@ -32,6 +33,7 @@ TOOLS = [
     get_top_selling_products,
     recommend_product_bundles,
     analyze_discount_campaigns,
+    get_viral_video_stock_forecast,
     predict_promo_conversion,
 ]
 

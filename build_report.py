@@ -310,12 +310,13 @@ report_html = f"""<!DOCTYPE html>
 <h2 class="page-break">4. Task 3: Function Calling &amp; Integrated GlowStyle Web Portal</h2>
 <h3>4.1 Specialized Merchandising Tools &amp; Intelligent Agent Loop</h3>
 <p>
-  Five deterministic functions were implemented in <code>step3_tools.py</code> and bound to Gemini Function Calling in <code>step4_assistant.py</code>:
+  Six deterministic functions were implemented in <code>step3_tools.py</code> and bound to Gemini Function Calling in <code>step4_assistant.py</code>:
   (1) <code>get_store_behavior_kpis()</code> for session engagement and channel conversion,
   (2) <code>get_top_selling_products(top_n)</code> for bestseller ranking,
   (3) <code>recommend_product_bundles(product_name)</code> for co-purchase cross-selling analysis,
-  (4) <code>analyze_discount_campaigns()</code> comparing conversion versus net profit across 0%, 10%, 20%, and 30% discounts, and
-  (5) <code>predict_promo_conversion(...)</code> running real-time inference via the saved Keras ANN and <code>StandardScaler</code>.
+  (4) <code>analyze_discount_campaigns()</code> comparing conversion versus net profit across 0%, 10%, 20%, and 30% discounts,
+  (5) <code>get_viral_video_stock_forecast(horizon_days)</code> calculating 14-day warehouse restock quantities driven by trending TikTok/Reels short videos (identifying 663 total units to restock, led by Relief Sun SPF50+ Sunscreen +240, Vitamin C Glow Serum +173, and Velvet Blur Lip Tint +133), and
+  (6) <code>predict_promo_conversion(...)</code> running real-time inference via the saved Keras ANN and <code>StandardScaler</code>.
 </p>
 
 <h3>4.2 Merchandising &amp; ANN Tools Source Code (<code>step3_tools.py</code>)</h3>
@@ -326,16 +327,16 @@ report_html = f"""<!DOCTYPE html>
 
 <h3>4.4 Integrated GlowStyle Management Portal MVP (<code>portal_app.py</code>)</h3>
 <p>
-  To reflect real retail operations, the chatbot is embedded inside the <strong>GlowStyle Beauty Commerce Manager</strong> web portal (<code>portal_app.py</code>,
-  served at <code>http://127.0.0.1:8000</code>). Managers browse Store Overview KPIs, Channel Conversion, Bestsellers, Cross-Sell Bundles, and Discount Profitability
-  directly in the dashboard, and can launch the <strong>AI Assistant</strong> side drawer anytime—or click <em>Plan Promo</em> / <em>Campaign Idea</em> on any product row.
-  Technical function traces remain in backend logs so managers see only clean formatted insights plus an expandable <strong>Report Preview</strong> panel to preview and
-  download summaries as <code>.doc</code> or <code>.txt</code> files.
+  To reflect real Asian beauty e-commerce operations (inspired by YesStyle), the chatbot is implemented as a floating bottom-right <strong>pop-out assistant window</strong>
+  inside the <strong>GlowStyle Trend, Viral Video &amp; Inventory Management Portal</strong> (<code>portal_app.py</code>, served at <code>http://127.0.0.1:8000</code>).
+  Managers visually inspect trending product cards, viral TikTok/Reels short videos driving order surges, and a 14-day inventory restock table, then pop out the
+  <strong>GlowStyle Assistant</strong> (or click <em>Ask AI</em> / <em>Generate AI Restock Brief</em>) to query live analytics, predict promo lift with the ANN, and expand the
+  corner <strong>Report Preview</strong> panel to preview and download clean <code>.doc</code> or <code>.txt</code> reports.
 </p>
 
 <figure>
   <img src="../outputs/portal_ui_preview.png" alt="GlowStyle Beauty Commerce Management Portal Interface">
-  <figcaption>Figure 4: Live GlowStyle Beauty Commerce Management Portal featuring Store Overview KPIs, Channel &amp; Bestseller Charts, Recommended Bundles, and the integrated AI Assistant button.</figcaption>
+  <figcaption>Figure 4: Live GlowStyle Beauty Trend, Viral Short-Video &amp; Inventory Management Portal with the YesStyle-style floating pop-out AI Assistant window.</figcaption>
 </figure>
 
 <h3>4.5 End-to-End Manager Demo Script (<code>step5_demo.py</code>) &amp; Verified Results</h3>

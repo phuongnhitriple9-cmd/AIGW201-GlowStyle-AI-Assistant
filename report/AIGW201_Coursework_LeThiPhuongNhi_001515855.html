@@ -643,12 +643,13 @@ if __name__ == &quot;__main__&quot;:
 <h2 class="page-break">4. Task 3: Function Calling &amp; Integrated GlowStyle Web Portal</h2>
 <h3>4.1 Specialized Merchandising Tools &amp; Intelligent Agent Loop</h3>
 <p>
-  Five deterministic functions were implemented in <code>step3_tools.py</code> and bound to Gemini Function Calling in <code>step4_assistant.py</code>:
+  Six deterministic functions were implemented in <code>step3_tools.py</code> and bound to Gemini Function Calling in <code>step4_assistant.py</code>:
   (1) <code>get_store_behavior_kpis()</code> for session engagement and channel conversion,
   (2) <code>get_top_selling_products(top_n)</code> for bestseller ranking,
   (3) <code>recommend_product_bundles(product_name)</code> for co-purchase cross-selling analysis,
-  (4) <code>analyze_discount_campaigns()</code> comparing conversion versus net profit across 0%, 10%, 20%, and 30% discounts, and
-  (5) <code>predict_promo_conversion(...)</code> running real-time inference via the saved Keras ANN and <code>StandardScaler</code>.
+  (4) <code>analyze_discount_campaigns()</code> comparing conversion versus net profit across 0%, 10%, 20%, and 30% discounts,
+  (5) <code>get_viral_video_stock_forecast(horizon_days)</code> calculating 14-day warehouse restock quantities driven by trending TikTok/Reels short videos (identifying 663 total units to restock, led by Relief Sun SPF50+ Sunscreen +240, Vitamin C Glow Serum +173, and Velvet Blur Lip Tint +133), and
+  (6) <code>predict_promo_conversion(...)</code> running real-time inference via the saved Keras ANN and <code>StandardScaler</code>.
 </p>
 
 <h3>4.2 Merchandising &amp; ANN Tools Source Code (<code>step3_tools.py</code>)</h3>
@@ -793,6 +794,52 @@ def predict_promo_conversion(
         &quot;model_used&quot;: &quot;TensorFlow/Keras ANN&quot;,
     }
 
+# Viral short-video campaigns (TikTok / Reels) linked to store SKUs and warehouse stock
+VIRAL_VIDEO_TRACKER = {
+    &quot;Relief Sun SPF50+ Sunscreen&quot;: {&quot;video&quot;: &quot;GRWM Glass Skin Routine (TikTok)&quot;, &quot;views_k&quot;: 1850, &quot;trend_lift&quot;: 1.45, &quot;current_stock&quot;: 280},
+    &quot;Vitamin C Glow Serum&quot;: {&quot;video&quot;: &quot;7-Day Brightening Challenge (Reels)&quot;, &quot;views_k&quot;: 1420, &quot;trend_lift&quot;: 1.38, &quot;current_stock&quot;: 240},
+    &quot;Snail Mucin Power Essence&quot;: {&quot;video&quot;: &quot;Hydration Barrier Test (TikTok)&quot;, &quot;views_k&quot;: 1190, &quot;trend_lift&quot;: 1.32, &quot;current_stock&quot;: 260},
+    &quot;Heartleaf Cleansing Oil&quot;: {&quot;video&quot;: &quot;Double Cleanse Pore Clear (TikTok)&quot;, &quot;views_k&quot;: 980, &quot;trend_lift&quot;: 1.28, &quot;current_stock&quot;: 290},
+    &quot;Dewy Glow Cushion&quot;: {&quot;video&quot;: &quot;12-Hour Dewy Wear Test (Reels)&quot;, &quot;views_k&quot;: 860, &quot;trend_lift&quot;: 1.25, &quot;current_stock&quot;: 210},
+    &quot;Velvet Blur Lip Tint&quot;: {&quot;video&quot;: &quot;K-Idol Blurred Lip Hack (TikTok)&quot;, &quot;views_k&quot;: 1540, &quot;trend_lift&quot;: 1.42, &quot;current_stock&quot;: 220},
+    &quot;Centella Soothing Toner&quot;: {&quot;video&quot;: &quot;Redness Rescue Overnight (Reels)&quot;, &quot;views_k&quot;: 720, &quot;trend_lift&quot;: 1.18, &quot;current_stock&quot;: 310},
+    &quot;Barrier Ceramide Cream&quot;: {&quot;video&quot;: &quot;Winter Dry Skin Fix (TikTok)&quot;, &quot;views_k&quot;: 640, &quot;trend_lift&quot;: 1.15, &quot;current_stock&quot;: 270},
+}
+
+def get_viral_video_stock_forecast(horizon_days: int = 14) -&gt; dict:
+    &quot;&quot;&quot;Estimate inventory restock quantities driven by viral short-video purchase demand.&quot;&quot;&quot;
+    horizon_days = max(7, min(int(horizon_days), 60))
+    bought = CLEAN_DF[CLEAN_DF[&quot;Purchased&quot;] == 1]
+    social = bought[bought[&quot;Channel&quot;].isin([&quot;TikTok&quot;, &quot;Instagram&quot;])]
+    report = []
+    for prod, meta in VIRAL_VIDEO_TRACKER.items():
+        total_orders = int((bought[&quot;ProductName&quot;] == prod).sum())
+        video_orders = int((social[&quot;ProductName&quot;] == prod).sum())
+        # Scale 30-day historical velocity by viral trend lift + 20% safety stock buffer
+        daily_rate = (total_orders / 30.0) * meta[&quot;trend_lift&quot;]
+        forecast_demand = int(round(daily_rate * horizon_days * 1.20))
+        restock_qty = max(0, forecast_demand - meta[&quot;current_stock&quot;])
+        status = &quot;Urgent Restock&quot; if restock_qty &gt;= 120 else (&quot;Restock Soon&quot; if restock_qty &gt; 0 else &quot;Healthy&quot;)
+        report.append({
+            &quot;product&quot;: prod,
+            &quot;category&quot;: PRODUCT_META[prod][&quot;Category&quot;],
+            &quot;unit_price_usd&quot;: PRODUCT_META[prod][&quot;UnitPriceUSD&quot;],
+            &quot;viral_video&quot;: meta[&quot;video&quot;],
+            &quot;video_views_k&quot;: meta[&quot;views_k&quot;],
+            &quot;video_driven_orders&quot;: video_orders,
+            &quot;trend_lift_pct&quot;: int(round((meta[&quot;trend_lift&quot;] - 1.0) * 100)),
+            &quot;current_stock&quot;: meta[&quot;current_stock&quot;],
+            &quot;forecast_demand_units&quot;: forecast_demand,
+            &quot;recommended_restock_units&quot;: restock_qty,
+            &quot;stock_status&quot;: status,
+        })
+    report.sort(key=lambda r: r[&quot;recommended_restock_units&quot;], reverse=True)
+    return {
+        &quot;horizon_days&quot;: horizon_days,
+        &quot;total_units_to_restock&quot;: sum(r[&quot;recommended_restock_units&quot;] for r in report),
+        &quot;stock_plan&quot;: report,
+    }
+
 if __name__ == &quot;__main__&quot;:
     print(&quot;=== KPIs ===&quot;, get_store_behavior_kpis()[&quot;conversion_rate_pct&quot;], &quot;%&quot;)
     print(&quot;=== TOP 3 ===&quot;, [p[&quot;ProductName&quot;] for p in get_top_selling_products(3)[&quot;top_products&quot;]])
@@ -814,6 +861,7 @@ from step3_tools import (
     analyze_discount_campaigns,
     get_store_behavior_kpis,
     get_top_selling_products,
+    get_viral_video_stock_forecast,
     predict_promo_conversion,
     recommend_product_bundles,
 )
@@ -827,9 +875,9 @@ ASSISTANT_PROMPT = (
     &quot;cosmetics e-commerce management portal similar to YesStyle. Communicate naturally in &quot;
     &quot;English by default, and seamlessly reply in whatever language the manager uses. &quot;
     &quot;Always call the provided tools for store KPIs, user behavior, bestsellers, cross-sell &quot;
-    &quot;bundles, discount statistics, and ANN purchase-conversion predictions. Never fabricate &quot;
-    &quot;numbers; if requested information is outside the available store dataset and tools, &quot;
-    &quot;state clearly that you do not have access to it.&quot;
+    &quot;bundles, discount statistics, viral short-video stock forecasts, and ANN conversion &quot;
+    &quot;predictions. Never fabricate numbers; if requested information is outside the &quot;
+    &quot;available store dataset and tools, state clearly that you do not have access to it.&quot;
 )
 
 TOOLS = [
@@ -837,6 +885,7 @@ TOOLS = [
     get_top_selling_products,
     recommend_product_bundles,
     analyze_discount_campaigns,
+    get_viral_video_stock_forecast,
     predict_promo_conversion,
 ]
 
@@ -879,16 +928,16 @@ if __name__ == &quot;__main__&quot;:
 
 <h3>4.4 Integrated GlowStyle Management Portal MVP (<code>portal_app.py</code>)</h3>
 <p>
-  To reflect real retail operations, the chatbot is embedded inside the <strong>GlowStyle Beauty Commerce Manager</strong> web portal (<code>portal_app.py</code>,
-  served at <code>http://127.0.0.1:8000</code>). Managers browse Store Overview KPIs, Channel Conversion, Bestsellers, Cross-Sell Bundles, and Discount Profitability
-  directly in the dashboard, and can launch the <strong>AI Assistant</strong> side drawer anytime—or click <em>Plan Promo</em> / <em>Campaign Idea</em> on any product row.
-  Technical function traces remain in backend logs so managers see only clean formatted insights plus an expandable <strong>Report Preview</strong> panel to preview and
-  download summaries as <code>.doc</code> or <code>.txt</code> files.
+  To reflect real Asian beauty e-commerce operations (inspired by YesStyle), the chatbot is implemented as a floating bottom-right <strong>pop-out assistant window</strong>
+  inside the <strong>GlowStyle Trend, Viral Video &amp; Inventory Management Portal</strong> (<code>portal_app.py</code>, served at <code>http://127.0.0.1:8000</code>).
+  Managers visually inspect trending product cards, viral TikTok/Reels short videos driving order surges, and a 14-day inventory restock table, then pop out the
+  <strong>GlowStyle Assistant</strong> (or click <em>Ask AI</em> / <em>Generate AI Restock Brief</em>) to query live analytics, predict promo lift with the ANN, and expand the
+  corner <strong>Report Preview</strong> panel to preview and download clean <code>.doc</code> or <code>.txt</code> reports.
 </p>
 
 <figure>
   <img src="../outputs/portal_ui_preview.png" alt="GlowStyle Beauty Commerce Management Portal Interface">
-  <figcaption>Figure 4: Live GlowStyle Beauty Commerce Management Portal featuring Store Overview KPIs, Channel &amp; Bestseller Charts, Recommended Bundles, and the integrated AI Assistant button.</figcaption>
+  <figcaption>Figure 4: Live GlowStyle Beauty Trend, Viral Short-Video &amp; Inventory Management Portal with the YesStyle-style floating pop-out AI Assistant window.</figcaption>
 </figure>
 
 <h3>4.5 End-to-End Manager Demo Script (<code>step5_demo.py</code>) &amp; Verified Results</h3>

@@ -139,6 +139,52 @@ def predict_promo_conversion(
         "model_used": "TensorFlow/Keras ANN",
     }
 
+# Viral short-video campaigns (TikTok / Reels) linked to store SKUs and warehouse stock
+VIRAL_VIDEO_TRACKER = {
+    "Relief Sun SPF50+ Sunscreen": {"video": "GRWM Glass Skin Routine (TikTok)", "views_k": 1850, "trend_lift": 1.45, "current_stock": 280},
+    "Vitamin C Glow Serum": {"video": "7-Day Brightening Challenge (Reels)", "views_k": 1420, "trend_lift": 1.38, "current_stock": 240},
+    "Snail Mucin Power Essence": {"video": "Hydration Barrier Test (TikTok)", "views_k": 1190, "trend_lift": 1.32, "current_stock": 260},
+    "Heartleaf Cleansing Oil": {"video": "Double Cleanse Pore Clear (TikTok)", "views_k": 980, "trend_lift": 1.28, "current_stock": 290},
+    "Dewy Glow Cushion": {"video": "12-Hour Dewy Wear Test (Reels)", "views_k": 860, "trend_lift": 1.25, "current_stock": 210},
+    "Velvet Blur Lip Tint": {"video": "K-Idol Blurred Lip Hack (TikTok)", "views_k": 1540, "trend_lift": 1.42, "current_stock": 220},
+    "Centella Soothing Toner": {"video": "Redness Rescue Overnight (Reels)", "views_k": 720, "trend_lift": 1.18, "current_stock": 310},
+    "Barrier Ceramide Cream": {"video": "Winter Dry Skin Fix (TikTok)", "views_k": 640, "trend_lift": 1.15, "current_stock": 270},
+}
+
+def get_viral_video_stock_forecast(horizon_days: int = 14) -> dict:
+    """Estimate inventory restock quantities driven by viral short-video purchase demand."""
+    horizon_days = max(7, min(int(horizon_days), 60))
+    bought = CLEAN_DF[CLEAN_DF["Purchased"] == 1]
+    social = bought[bought["Channel"].isin(["TikTok", "Instagram"])]
+    report = []
+    for prod, meta in VIRAL_VIDEO_TRACKER.items():
+        total_orders = int((bought["ProductName"] == prod).sum())
+        video_orders = int((social["ProductName"] == prod).sum())
+        # Scale 30-day historical velocity by viral trend lift + 20% safety stock buffer
+        daily_rate = (total_orders / 30.0) * meta["trend_lift"]
+        forecast_demand = int(round(daily_rate * horizon_days * 1.20))
+        restock_qty = max(0, forecast_demand - meta["current_stock"])
+        status = "Urgent Restock" if restock_qty >= 120 else ("Restock Soon" if restock_qty > 0 else "Healthy")
+        report.append({
+            "product": prod,
+            "category": PRODUCT_META[prod]["Category"],
+            "unit_price_usd": PRODUCT_META[prod]["UnitPriceUSD"],
+            "viral_video": meta["video"],
+            "video_views_k": meta["views_k"],
+            "video_driven_orders": video_orders,
+            "trend_lift_pct": int(round((meta["trend_lift"] - 1.0) * 100)),
+            "current_stock": meta["current_stock"],
+            "forecast_demand_units": forecast_demand,
+            "recommended_restock_units": restock_qty,
+            "stock_status": status,
+        })
+    report.sort(key=lambda r: r["recommended_restock_units"], reverse=True)
+    return {
+        "horizon_days": horizon_days,
+        "total_units_to_restock": sum(r["recommended_restock_units"] for r in report),
+        "stock_plan": report,
+    }
+
 if __name__ == "__main__":
     print("=== KPIs ===", get_store_behavior_kpis()["conversion_rate_pct"], "%")
     print("=== TOP 3 ===", [p["ProductName"] for p in get_top_selling_products(3)["top_products"]])
