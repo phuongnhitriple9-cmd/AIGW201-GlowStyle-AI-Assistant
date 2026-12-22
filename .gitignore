@@ -1,0 +1,7 @@
+# Secrets and environment variables (NEVER commit .env)
+.env
+
+# Python caches and macOS system files
+__pycache__/
+*.pyc
+.DS_Store

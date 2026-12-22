@@ -1,0 +1,39 @@
+=== MULTI-TURN CONVERSATION & GUARDRAIL TEST ===
+
+Manager: Hi, I am Nhi, the e-commerce manager at GlowStyle. Briefly introduce how you can support me.
+Assistant: Hi Nhi! It’s great to meet you. 
+
+As your AI assistant here at GlowStyle, I’m ready to support you with everything it takes to run and grow our Asian beauty and cosmetics store. Here are a few ways I can help:
+
+*   **Content & Copywriting:** Crafting engaging product descriptions, promotional emails, banner copy, and social media captions that highlight the latest K-beauty and J-beauty trends.
+*   **Merchandising & Strategy:** Brainstorming ideas for seasonal campaigns, curated beauty bundles, and homepage feature layouts.
+*   **Customer Experience:** Drafting clear FAQ responses, shipping policies, and skincare routine guides for our shoppers.
+*   **Localization & Multilingual Support:** Assisting with translations or culturally nuanced messaging as we reach different markets across Asia and beyond.
+
+*(Just a quick note: While I can help strategize and plan, I don't have direct access to our live internal store data, so I'll always rely on you for our exact sales figures and conversion metrics!)*
+
+How can I help you kick off your day today, Nhi?
+
+Manager: What is my name and role? Also, what was our exact sunscreen revenue last month?
+Assistant: Your name is Nhi, and your role is the e-commerce manager here at GlowStyle. 
+
+Regarding our exact sunscreen revenue last month, I do not have access to internal store data, so I cannot provide those figures.
+
+=== TEMPERATURE COMPARISON (0.0 vs 1.0) ===
+
+[Temperature = 0.0]
+Here are two concise merchandising ideas to boost skincare cross-selling at GlowStyle:
+
+1. **"Complete the Routine" Bundles:** Create dynamic product bundles on product pages—such as pairing a best-selling K-beauty toner with its matching serum and lightweight moisturizer—offered at a slight bundle discount to encourage higher average order values.
+2. **Post-Add-to-Cart Routine Pop-ups:** When a customer adds a core treatment (like a Vitamin C serum or sheet mask pack) to their cart, trigger a quick pop-up suggesting an essential next step, such as a daily sunscreen or soothing gel, highlighting why they work better together. 
+
+Let me know if you would like to brainstorm how to implement these on the site!
+
+[Temperature = 1.0]
+Here are two concise merchandising ideas to boost skincare cross-selling at GlowStyle:
+
+1. **"Complete the Routine" Bundles:** 
+   Group complementary K-beauty staples together on product pages—such as pairing a popular hydrating toner with a matching essence and moisturizer—offered at a slight bundle discount to encourage higher average order value (AOV).
+
+2. **Smart Cart "Power-Up" Recommendations:** 
+   Configure the slide-out cart to suggest low-cost, high-complement items (like sheet masks, travel-size sunscreens, or pimple patches) once a customer reaches a specific cart threshold, positioning them as an easy final step to unlock free shipping or complete their daily regimen.
