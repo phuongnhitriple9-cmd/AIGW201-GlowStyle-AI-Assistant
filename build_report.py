@@ -66,9 +66,9 @@ report_html = f"""<!DOCTYPE html>
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 235mm;
+    min-height: 215mm;
     text-align: center;
-    padding: 12mm 0;
+    padding: 4mm 0;
   }}
   .cover-top {{
     font-size: 13pt;
@@ -78,7 +78,7 @@ report_html = f"""<!DOCTYPE html>
   }}
   .cover-mid {{
     margin: auto 0;
-    padding: 16mm 0;
+    padding: 10mm 0;
     border-top: 1.5px solid #000000;
     border-bottom: 1.5px solid #000000;
   }}
@@ -100,8 +100,9 @@ report_html = f"""<!DOCTYPE html>
   .cover-meta {{
     width: 100%;
     border-collapse: collapse;
-    margin-top: 10mm;
-    font-size: 12pt;
+    margin-top: 6mm;
+    font-size: 11.5pt;
+    page-break-inside: avoid;
   }}
   .cover-meta td {{
     border: 1px solid #000000;
